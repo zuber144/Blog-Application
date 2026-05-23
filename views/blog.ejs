@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <%- include('./partials/head') %>
+    <title>Write a Post — Ink&Post</title>
+    <style>
+      .write-wrap {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem;
+      }
+      .write-heading {
+        font-size: 1.75rem;
+        margin-bottom: 0.3rem;
+      }
+      .write-sub {
+        color: var(--muted);
+        font-size: 0.88rem;
+        margin-bottom: 2.25rem;
+      }
+      .upload-zone {
+        border: 2px dashed var(--border);
+        border-radius: 6px;
+        padding: 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+        color: var(--muted);
+        font-size: 0.88rem;
+        position: relative;
+        overflow: hidden;
+      }
+      .upload-zone:hover {
+        border-color: var(--accent);
+        background: var(--accent-light);
+      }
+      .upload-zone.has-file {
+        border-color: var(--accent);
+        background: var(--accent-light);
+        padding: 0;
+        border-style: solid;
+      }
+      .upload-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 2;
+      }
+      .upload-placeholder {
+        pointer-events: none;
+      }
+      .upload-icon {
+        font-size: 1.5rem;
+        display: block;
+        margin-bottom: 0.4rem;
+      }
+      #image-preview {
+        display: none;
+        width: 100%;
+        max-height: 260px;
+        object-fit: contain;
+        border-radius: 4px;
+      }
+      .upload-zone.has-file #image-preview {
+        display: block;
+      }
+      .upload-zone.has-file .upload-placeholder {
+        display: none;
+      }
+      #file-name-badge {
+        display: none;
+        font-size: 0.78rem;
+        color: var(--accent);
+        font-weight: 600;
+        padding: 0.4rem 0.75rem;
+        background: var(--accent-light);
+        border-top: 1px solid #c6ddc6;
+        text-align: center;
+      }
+      .upload-zone.has-file #file-name-badge {
+        display: block;
+      }
+      .upload-icon {
+        font-size: 1.5rem;
+        display: block;
+        margin-bottom: 0.4rem;
+      }
+      textarea.form-control {
+        resize: vertical;
+        min-height: 200px;
+      }
+      .form-section {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 2rem;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+      }
+    </style>
+  </head>
+
+  <body>
+    <%- include('./partials/nav') %>
+
+    <div class="write-wrap">
+      <h2 class="write-heading">Write a New Post</h2>
+      <p class="write-sub">Share your thoughts with the community.</p>
+
+      <div class="form-section">
+        <form method="post" action="/blog" enctype="multipart/form-data">
+          <div class="mb-4">
+            <label class="form-label">Cover Image</label>
+            <div class="upload-zone" id="upload-zone">
+              <input
+                type="file"
+                name="myFile"
+                accept="image/*"
+                required
+                id="file-input"
+              />
+              <div class="upload-placeholder">
+                <span class="upload-icon">📷</span>
+                Click to upload a cover image
+              </div>
+              <img id="image-preview" src="" alt="Preview" />
+              <div id="file-name-badge"></div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input
+              type="text"
+              class="form-control"
+              name="title"
+              placeholder="Give your post a title..."
+              required
+            />
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Content</label>
+            <textarea
+              class="form-control"
+              name="body"
+              placeholder="Write your post here..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Publish Post</button>
+            <a href="/" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <%- include('./partials/script') %>
+    <script>
+      const fileInput = document.getElementById("file-input");
+      const uploadZone = document.getElementById("upload-zone");
+      const imagePreview = document.getElementById("image-preview");
+      const fileNameBadge = document.getElementById("file-name-badge");
+
+      fileInput.addEventListener("change", function () {
+        const file = this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          imagePreview.src = e.target.result;
+          uploadZone.classList.add("has-file");
+          fileNameBadge.textContent = "✓ " + file.name;
+        };
+        reader.readAsDataURL(file);
+      });
+    </script>
+  </body>
+</html>

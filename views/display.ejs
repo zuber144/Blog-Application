@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head') %>
+  <title><%= blog.title %> — Ink&Post</title>
+  <style>
+    .article-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      margin-bottom: 2rem;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--ink); }
+    .cover-img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-bottom: 2rem;
+    }
+    .article-title {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+    }
+    .article-meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .article-body {
+      font-size: 1.05rem;
+      color: #2e2b26;
+      line-height: 1.85;
+    }
+    /* Owner actions */
+    .owner-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+    .btn-edit {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-family: 'Source Serif 4', serif;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      padding: 0.45rem 1.1rem;
+      text-decoration: none;
+      transition: background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-edit:hover { background: #234d24; color: #fff; }
+    .btn-delete {
+      background: transparent;
+      border: 1px solid #d9534f;
+      color: #d9534f;
+      font-family: 'Source Serif 4', serif;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      padding: 0.45rem 1.1rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-delete:hover { background: #d9534f; color: #fff; }
+    /* Comments */
+    .comments-section {
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+    .comments-heading {
+      font-size: 1.1rem;
+      margin-bottom: 1.25rem;
+      color: var(--ink);
+    }
+    .comment-card {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .comment-card p { margin: 0; font-size: 0.93rem; }
+    .comment-author {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+    .comment-form-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.25rem;
+      margin-top: 1.5rem;
+    }
+    .comment-form-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    /* Delete confirmation modal */
+    .delete-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 1050;
+      align-items: center;
+      justify-content: center;
+    }
+    .delete-modal-backdrop.active { display: flex; }
+    .delete-modal {
+      background: #fff;
+      border-radius: 8px;
+      padding: 2rem;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+    .delete-modal h4 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+    .delete-modal p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    .delete-modal-actions { display: flex; gap: 0.5rem; justify-content: center; }
+    .delete-modal .btn-cancel {
+      background: var(--border);
+      border: none;
+      color: var(--ink);
+      font-family: 'Source Serif 4', serif;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      padding: 0.45rem 1.1rem;
+      cursor: pointer;
+    }
+    .delete-modal .btn-confirm-delete {
+      background: #d9534f;
+      border: none;
+      color: #fff;
+      font-family: 'Source Serif 4', serif;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      padding: 0.45rem 1.1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .delete-modal .btn-confirm-delete:hover { background: #c9302c; }
+  </style>
+</head>
+<body>
+  <%- include('./partials/nav') %>
+
+  <div class="article-wrap">
+    <a href="/" class="back-link">← Back to all posts</a>
+
+    <img src="<%= blog.coverImageUrl %>" class="cover-img" alt="<%= blog.title %>">
+
+    <h1 class="article-title"><%= blog.title %></h1>
+    <div class="article-meta">
+      <span>By <strong><%= blog.createdBy ? blog.createdBy.fullname : 'Unknown' %></strong></span>
+      <span>·</span>
+      <span><%= new Date(blog.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></span>
+    </div>
+    <div class="article-body">
+      <%= blog.body %>
+    </div>
+
+    <% if (user && blog.createdBy && user._id === blog.createdBy._id.toString()) { %>
+      <div class="owner-actions">
+        <a href="/blog/<%= blog._id %>/edit" class="btn-edit">✏️ Edit Post</a>
+        <button type="button" class="btn-delete" id="delete-btn">🗑️ Delete Post</button>
+      </div>
+
+      <!-- Delete Confirmation Modal -->
+      <div class="delete-modal-backdrop" id="delete-modal">
+        <div class="delete-modal">
+          <h4>Delete this post?</h4>
+          <p>This action cannot be undone. The post and all its comments will be permanently removed.</p>
+          <div class="delete-modal-actions">
+            <button class="btn-cancel" id="cancel-delete">Cancel</button>
+            <form action="/blog/<%= blog._id %>/delete" method="POST" style="margin:0;">
+              <button type="submit" class="btn-confirm-delete">Yes, Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <div class="comments-section">
+      <h4 class="comments-heading">
+        Comments
+        <% if (comments && comments.length > 0) { %>
+          <span style="font-family:'Source Serif 4',serif;font-size:0.8rem;color:var(--muted);font-weight:400;margin-left:0.4rem;">(<%= comments.length %>)</span>
+        <% } %>
+      </h4>
+
+      <% if (comments && comments.length > 0) { %>
+        <% comments.forEach(function(comment) { %>
+          <div class="comment-card">
+            <p class="comment-author"><%= comment.createdBy ? comment.createdBy.fullname : 'Anonymous' %></p>
+            <div id="comment-view-<%= comment._id %>">
+              <p><%= comment.body %></p>
+              <% if (user) { 
+                   const isCommentOwner = comment.createdBy && user._id === comment.createdBy._id.toString();
+                   const isBlogOwner = blog.createdBy && user._id === blog.createdBy._id.toString();
+              %>
+                <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; font-size: 0.8rem;">
+                  <% if (isCommentOwner) { %>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0" onclick="document.getElementById('comment-view-<%= comment._id %>').style.display='none'; document.getElementById('comment-edit-<%= comment._id %>').style.display='block';">Edit</button>
+                  <% } %>
+                  <% if (isCommentOwner || isBlogOwner) { %>
+                    <form action="/blog/comment/<%= comment._id %>/delete" method="POST" style="margin:0;">
+                      <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+                    </form>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+            <% if (user && comment.createdBy && user._id === comment.createdBy._id.toString()) { %>
+              <div id="comment-edit-<%= comment._id %>" style="display:none; margin-top: 0.5rem;">
+                <form action="/blog/comment/<%= comment._id %>/update" method="POST">
+                  <textarea name="body" class="form-control mb-2" rows="2" required><%= comment.body %></textarea>
+                  <div style="display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-sm btn-primary py-0">Save</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0" onclick="document.getElementById('comment-edit-<%= comment._id %>').style.display='none'; document.getElementById('comment-view-<%= comment._id %>').style.display='block';">Cancel</button>
+                  </div>
+                </form>
+              </div>
+            <% } %>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <p style="color:var(--muted);font-size:0.9rem;">No comments yet. Be the first to comment.</p>
+      <% } %>
+
+      <% if (user) { %>
+        <div class="comment-form-box">
+          <p class="comment-form-label">Leave a comment</p>
+          <form action="/blog/<%= blog._id %>/comments" method="POST">
+            <div class="mb-3">
+              <textarea name="comment" class="form-control" rows="3"
+                placeholder="Write your comment..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Post Comment</button>
+          </form>
+        </div>
+      <% } else { %>
+        <p style="font-size:0.88rem;color:var(--muted);margin-top:1rem;">
+          <a href="/login" style="color:var(--accent);text-decoration:none;font-weight:600;">Log in</a> to leave a comment.
+        </p>
+      <% } %>
+    </div>
+  </div>
+
+  <%- include('./partials/script') %>
+  <script>
+    const deleteBtn = document.getElementById('delete-btn');
+    const deleteModal = document.getElementById('delete-modal');
+    const cancelDelete = document.getElementById('cancel-delete');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', () => deleteModal.classList.add('active'));
+      cancelDelete.addEventListener('click', () => deleteModal.classList.remove('active'));
+      deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) deleteModal.classList.remove('active');
+      });
+    }
+  </script>
+</body>
+</html>
