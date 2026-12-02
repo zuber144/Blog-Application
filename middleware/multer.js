@@ -30,7 +30,9 @@ const upload = multer({
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Only JPG, JPEG, PNG, and WebP images are allowed"));
+      const error = new Error("Only JPG, JPEG, PNG, and WebP images are allowed");
+      error.code = "INVALID_IMAGE_TYPE";
+      cb(error);
     }
   },
 });
@@ -46,7 +48,18 @@ function uploadImage(req, res, next) {
       return res.status(400).send("Invalid image upload.");
     }
 
-    return res.status(400).send(error.message || "Invalid image upload.");
+    if (error.code === "INVALID_IMAGE_TYPE") {
+      return res.status(400).send(error.message);
+    }
+
+    console.error(
+      "Cloudinary image upload failed",
+      error.name || "Error",
+      error.http_code || "unknown status"
+    );
+    return res
+      .status(502)
+      .send("Image upload service failed. Check the Cloudinary configuration and try again.");
   });
 }
 
