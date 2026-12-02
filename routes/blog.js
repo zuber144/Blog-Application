@@ -9,16 +9,16 @@ const {
   UpdateComment,
   DeleteComment,
 } = require("../controllers/blog");
-const multermiddleware = require("../middleware/multer");
+const { uploadImage } = require("../middleware/multer");
 const router = express.Router();
 
-router.post("/", multermiddleware.single("myFile"), CreateBlog);
+router.post("/", uploadImage, CreateBlog);
 
 router.get("/:id", displayBlog);
 
 router.get("/:id/edit", EditBlogForm);
 
-router.post("/:id/update", multermiddleware.single("myFile"), UpdateBlog);
+router.post("/:id/update", uploadImage, UpdateBlog);
 
 router.post("/:id/delete", DeleteBlog);
 

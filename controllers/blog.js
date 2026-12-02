@@ -1,25 +1,81 @@
 const BLOG = require("../models/blog");
 const COMMENT = require("../models/comments");
-const fs = require("fs");
-const path = require("path");
+const { cloudinary } = require("../middleware/multer");
+
+function isCloudinaryUrl(url) {
+  return typeof url === "string" && url.includes("res.cloudinary.com/");
+}
+
+function getCloudinaryPublicId(url) {
+  if (!isCloudinaryUrl(url)) return null;
+
+  try {
+    const pathname = new URL(url).pathname;
+    const uploadMarker = "/upload/";
+    const markerIndex = pathname.indexOf(uploadMarker);
+    if (markerIndex === -1) return null;
+
+    const uploadParts = pathname
+      .slice(markerIndex + uploadMarker.length)
+      .split("/")
+      .filter(Boolean);
+    const versionIndex = uploadParts.findIndex((part) => /^v\d+$/.test(part));
+    const publicIdParts =
+      versionIndex === -1 ? uploadParts : uploadParts.slice(versionIndex + 1);
+
+    if (publicIdParts.length === 0) return null;
+
+    const filename = publicIdParts[publicIdParts.length - 1];
+    publicIdParts[publicIdParts.length - 1] = filename.replace(/\.[^/.]+$/, "");
+    return decodeURIComponent(publicIdParts.join("/"));
+  } catch (error) {
+    return null;
+  }
+}
+
+async function deleteCloudinaryImage(url) {
+  const publicId = getCloudinaryPublicId(url);
+  if (!publicId) return;
+
+  try {
+    await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
+  } catch (error) {
+    console.error("Cloudinary image deletion failed");
+  }
+}
+
+async function deleteCloudinaryImageIfUnused(url) {
+  if (!isCloudinaryUrl(url)) return;
+
+  try {
+    const inUseCount = await BLOG.countDocuments({ coverImageUrl: url });
+    if (inUseCount === 0) {
+      await deleteCloudinaryImage(url);
+    }
+  } catch (error) {
+    console.error("Unable to verify whether the Cloudinary image is in use");
+  }
+}
 
 async function CreateBlog(req, res) {
   const body = req.body;
-
-  // If file upload failed, req.file will be undefined
-  if (!req.file) {
-    return res
-      .status(400)
-      .send("Image upload failed. Make sure public/images folder exists.");
+  if (!req.file || !req.file.path) {
+    return res.status(400).send("A valid cover image is required.");
   }
 
-  const blog = await BLOG.create({
-    title: body.title,
-    body: body.body,
-    coverImageUrl: `/images/${req.file.filename}`,
-    createdBy: req.user?._id,
-  });
-  res.redirect("/");
+  try {
+    await BLOG.create({
+      title: body.title,
+      body: body.body,
+      coverImageUrl: req.file.path,
+      createdBy: req.user?._id,
+    });
+    return res.redirect("/");
+  } catch (error) {
+    await deleteCloudinaryImage(req.file.path);
+    console.error("Blog creation failed");
+    return res.status(500).send("Unable to create blog.");
+  }
 }
 
 async function displayBlog(req, res) {
@@ -86,22 +142,25 @@ async function UpdateBlog(req, res) {
     body: req.body.body,
   };
 
-  // If a new cover image was uploaded, update it and delete the old one
+  // Replace the cover only after the new Cloudinary upload has succeeded.
   if (req.file) {
-    // Delete old image file
-    if (blog.coverImageUrl) {
-      const oldImagePath = path.resolve(
-        __dirname,
-        "../public",
-        blog.coverImageUrl.replace(/^\//, "")
-      );
-      fs.unlink(oldImagePath, () => {}); // ignore errors
-    }
-    updateData.coverImageUrl = `/images/${req.file.filename}`;
+    updateData.coverImageUrl = req.file.path;
   }
 
-  await BLOG.findByIdAndUpdate(req.params.id, updateData);
-  res.redirect(`/blog/${req.params.id}`);
+  const oldCoverImageUrl = blog.coverImageUrl;
+
+  try {
+    await BLOG.findByIdAndUpdate(req.params.id, updateData);
+  } catch (error) {
+    if (req.file) await deleteCloudinaryImage(req.file.path);
+    console.error("Blog update failed");
+    return res.status(500).send("Unable to update blog.");
+  }
+
+  if (req.file) {
+    await deleteCloudinaryImageIfUnused(oldCoverImageUrl);
+  }
+  return res.redirect(`/blog/${req.params.id}`);
 }
 
 async function DeleteBlog(req, res) {
@@ -113,22 +172,16 @@ async function DeleteBlog(req, res) {
     return res.status(403).send("You are not authorized to delete this blog");
   }
 
-  // Delete the cover image file
-  if (blog.coverImageUrl) {
-    const imagePath = path.resolve(
-      __dirname,
-      "../public",
-      blog.coverImageUrl.replace(/^\//, "")
-    );
-    fs.unlink(imagePath, () => {}); // ignore errors
+  try {
+    await COMMENT.deleteMany({ createdForBlog: blog._id });
+    await BLOG.findByIdAndDelete(req.params.id);
+  } catch (error) {
+    console.error("Blog deletion failed");
+    return res.status(500).send("Unable to delete blog.");
   }
 
-  // Delete all comments for this blog
-  await COMMENT.deleteMany({ createdForBlog: blog._id });
-
-  // Delete the blog
-  await BLOG.findByIdAndDelete(req.params.id);
-  res.redirect("/");
+  await deleteCloudinaryImageIfUnused(blog.coverImageUrl);
+  return res.redirect("/");
 }
 
 async function UpdateComment(req, res) {
